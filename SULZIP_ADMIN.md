@@ -6,10 +6,141 @@
 
 #### 🖥️ code
 <details>
-<summary>UserRestController.java</summary>
+<summary>AdminFrontController.java</summary>
 <div markdown="1">
 
 ```java
+package com.sulzip.app.admin;
+
+import java.io.IOException;
+
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+public class AdminFrontController extends HttpServlet{
+	@Override
+	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		doProcess(req, resp);
+	}
+	
+	@Override
+	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		doProcess(req, resp);
+	}
+	
+	protected void doProcess(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		String target = req.getRequestURI().substring(req.getContextPath().length());
+		System.out.println(target);
+		switch(target) {
+		case "/admin/product.adm":
+			new AdminProductController().execute(req, resp);
+			break;
+		case "/admin/search.adm":
+			new AdminSearchOkController().execute(req, resp);
+			break;
+		case "/admin/sulkitUpload.adm":
+			new AdminSulkitUploadController().execute(req, resp);
+			break;
+		case "/admin/sulkitUploadOk.adm":
+			new AdminSulkitUploadOkController().execute(req, resp);
+			break;
+		case "/admin/productUpload.adm":
+			new AdminProductUploadController().execute(req, resp);
+			break;
+		case "/admin/alcoholUploadOk.adm":
+			new AdminAlcoholUploadOkController().execute(req, resp);
+			break;
+		case "/admin/ingredientsUploadOk.adm":
+			new AdminIngredientsUploadOkController().execute(req, resp);
+			break;
+		case "/admin/suppliesUploadOk.adm":
+			new AdminSuppliesUploadOkController().execute(req, resp);
+			break;
+		case "/admin/productDelete.adm":
+			new AdminProductDeleteController().execute(req, resp);
+			break;
+		case "/admin/user.adm":
+			new AdminUserController().execute(req,resp);
+			break;
+		case "/admin/userSearch.adm":
+			new AdminUserSearchOkController().execute(req, resp);
+			break;
+		case "/admin/userDeleteOk.adm":
+			new AdminUserDeleteOkController().execute(req, resp);
+			break;
+		case "/admin/board.adm":
+			new AdminBoardController().execute(req, resp);
+			break;
+		case "/admin/boardSearch.adm":
+			new AdminBoardSearchOKController().execute(req, resp);
+			break;
+		case "/admin/boardDelete.adm":
+			new AdminBoardDeleteController().execute(req, resp);
+			break;
+		case "/admin/CBoardDelete.adm":
+			new AdminCBoardDeleteController().execute(req, resp);
+			break;
+		case "/admin/order.adm":
+			new AdminOrderController().execute(req, resp);
+			break;
+		case "/admin/orderSearch.adm":
+			new AdminOrderSearchOkController().execute(req, resp);
+			break;
+		
+		}
+	}
+}
+
+```
+
+</div>
+</details>
+
+<details>
+<summary>AdminSearchOkController.java</summary>
+<div markdown="1">
+
+```java
+
+public class AdminUserSearchOkController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		resp.setContentType("application/json;charset=utf-8");
+		
+		AdminDAO adminDAO = new AdminDAO();
+		UserListVO userListVO = new UserListVO();
+		UserSearchVO userSearchVO = new UserSearchVO();
+		
+		Gson gson = new Gson();
+		JsonArray search = new JsonArray();
+		PrintWriter out = resp.getWriter();
+		
+		String keyword = req.getParameter("keyword");
+		String select = req.getParameter("select");
+		String date = req.getParameter("date");
+		String gender = req.getParameter("gender");
+		
+		userSearchVO.setKeyword(keyword);
+		userSearchVO.setSelect(select);
+		userSearchVO.setDate(date);
+		userSearchVO.setGender(gender);
+		
+	
+		List<UserListVO> userList = adminDAO.searchUser(userSearchVO);
+
+		for(UserListVO user : userList) {
+			String jsonString = gson.toJson(user);
+			search.add(JsonParser.parseString(jsonString));
+		}
+		
+		
+		out.print(search.toString());
+		out.close();
+	}
+}
 
 ```
 
@@ -18,11 +149,82 @@
 
 
 <details>
-<summary>adminDAO.java</summary>
+<summary>AdminUserController.java</summary>
 <div markdown="1">
 
 ```java
-//	============회원관리===============
+
+public class AdminUserController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		UserListVO userListVO = new UserListVO();
+		UserDTO userDTO = new UserDTO();
+		
+	
+		
+		List<UserListVO> userList = adminDAO.userList();
+		
+		req.setAttribute("userList", userList);
+		
+		
+		
+		req.getRequestDispatcher("/app/admin/adminuser.jsp").forward(req, resp);
+		
+	}
+
+}
+
+```
+
+</div>
+</details>
+
+<details>
+<summary>AdminUserDeleteOkController.java</summary>
+<div markdown="1">
+
+```java
+
+public class AdminUserDeleteOkController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		UserListVO userListVO = new UserListVO();
+		UserDTO userDTO = new UserDTO();
+		
+		String[] userList = req.getParameterValues("userList");
+		
+		
+		
+		for(String userId : userList) {
+			adminDAO.delete(userId);
+		
+		}
+		
+		List<UserListVO> userLists = adminDAO.userList();
+		
+		req.setAttribute("userList", userLists);
+		
+		
+	}
+
+}
+
+```
+
+</div>
+</details>
+
+
+<details>
+<summary>AdminDAO.java</summary>
+<div markdown="1">
+
+```java
+//	============회원 관리===============
 	
 	public List<UserListVO> userList(){
 		return sqlsession.selectList("admin.userList");
@@ -133,7 +335,7 @@
 </div>
 </details>
 
-### ✔️관리자 페이지 - 상 관리
+### ✔️관리자 페이지 - 상품 관리
 
 - 상품 올리기 (술키트/재료)
 - 분류별 상품 검색
