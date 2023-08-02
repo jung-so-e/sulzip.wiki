@@ -344,10 +344,73 @@ public class AdminUserDeleteOkController implements Execute {
 
 #### 🖥️ code
 <details>
-<summary>UserRestController.java</summary>
+<summary>AdminProductController.java</summary>
 <div markdown="1">
 
 ```java
+public class AdminProductController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		ProductDTO productDTO = new ProductDTO();
+		SulkitDTO sulkitDTO = new SulkitDTO();
+		AdminDAO adminDAO = new AdminDAO();
+		ProductVO productVO = new ProductVO();
+		
+//		카테고리별 상품 개수
+		int total = adminDAO.sulkit();
+		int aTotal = adminDAO.product(2);
+		int iTotal = adminDAO.product(3);
+		int sTotal = adminDAO.product(4);
+		int dataTotal = total + aTotal + iTotal + sTotal;
+		
+		req.setAttribute("sulkit", total);
+		req.setAttribute("atotal", aTotal);
+		req.setAttribute("itotal", iTotal);
+		req.setAttribute("stotal", sTotal);
+		req.setAttribute("dataTotal", dataTotal);
+		
+//		전체 상품 목록
+		List<ProductVO> sulkitList = adminDAO.sulkitList();
+		List<ProductVO> productList = adminDAO.productList();
+		
+		
+		
+		req.setAttribute("sulkitList", sulkitList);
+		req.setAttribute("productList", productList);
+		req.setAttribute("sulkit2", sulkitDTO);
+		
+		
+		List<ProductVO> joined = new ArrayList<ProductVO>();
+		joined.addAll(sulkitList);
+		joined.addAll(productList);
+		
+		req.setAttribute("joined", joined);
+		
+		req.getRequestDispatcher("/app/admin/adminproduct.jsp").forward(req, resp);
+	}
+
+}
+```
+
+</div>
+</details>
+
+<details>
+<summary>AdminProductUploadController.java</summary>
+<div markdown="1">
+
+```java
+public class AdminProductUploadController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		
+		
+		req.getRequestDispatcher("/app/admin/productupload.jsp").forward(req, resp);
+	}
+
+}
 
 ```
 
@@ -356,11 +419,86 @@ public class AdminUserDeleteOkController implements Execute {
 
 
 <details>
-<summary>UserService.java</summary>
+<summary>AdminProductDeleteController.java</summary>
 <div markdown="1">
 
 ```java
+public class AdminProductDeleteController implements Execute {
 
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		ProductDTO productDTO = new ProductDTO();
+		SulkitDTO sulkitDTO = new SulkitDTO();
+		PsBridgeDTO psBridgeDTO = new PsBridgeDTO();
+		
+		String[] productList = req.getParameterValues("productNumber");
+		
+		
+		for(String product : productList) {
+			int productNumber = Integer.valueOf(product);
+			
+			if(Integer.valueOf(productNumber) <= 100) {
+				psBridgeDTO.setSulkitNumber(productNumber);
+				sulkitDTO.setSulkitNumber(productNumber);
+				
+				adminDAO.psBridgeDelete(psBridgeDTO);
+				adminDAO.sulkitDelete(sulkitDTO);
+			}else{
+				productDTO.setProductNumber(productNumber);
+				
+				adminDAO.productDelete(productDTO);
+			}
+		}
+	}
+}
+
+```
+
+</div>
+</details>
+
+
+<details>
+<summary>AdminDAO.java</summary>
+<div markdown="1">
+
+```java
+public int product(int categoryNumber) {
+		return sqlsession.selectOne("admin.product", categoryNumber);
+	}
+	
+	public List<ProductVO> sulkitList(){
+		return sqlsession.selectList("admin.sulkitList");
+	}
+	
+	public List<ProductVO> productList(){
+		return sqlsession.selectList("admin.productList");
+	}
+	
+	public List<ProductVO> searchPro(SearchVO searchVO){
+		return sqlsession.selectList("admin.searchPro", searchVO);
+	}
+	
+	public List<ProductVO> searchSul(SearchVO searchVO){
+		return sqlsession.selectList("admin.searchSul", searchVO);
+	}
+	
+	public List<ProductVO> searchProAll(SearchVO searchVO){
+		return sqlsession.selectList("admin.searchProAll", searchVO);
+	}
+	
+	public List<ProductVO> searchProEng(SearchVO searchVO){
+		return sqlsession.selectList("admin.searchProEng", searchVO);
+	}
+	
+	public List<ProductVO> searchSulEng(SearchVO searchVO){
+		return sqlsession.selectList("admin.searchSulEng", searchVO);
+	}
+	
+	public List<ProductVO> searchProAllEng(SearchVO searchVO){
+		return sqlsession.selectList("admin.searchProAllEng", searchVO);
+	}
 
 ```
 
