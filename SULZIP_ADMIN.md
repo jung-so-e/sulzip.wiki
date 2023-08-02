@@ -335,6 +335,8 @@ public class AdminUserDeleteOkController implements Execute {
 </div>
 </details>
 
+***
+
 ### ✔️관리자 페이지 - 상품 관리
 
 - 상품 올리기 (술키트/재료)
@@ -687,6 +689,8 @@ public int product(int categoryNumber) {
 </div>
 </details>
 
+***
+
 
 ### ✔️관리자 페이지 - 주문 관리
 
@@ -874,6 +878,8 @@ public class AdminOrderSearchOkController implements Execute {
 </div>
 </details>
 
+***
+
 ### ✔️관리자 페이지 - 게시판 관리
 
 - 검색을 통한 게시글 정보 조회
@@ -883,15 +889,192 @@ public class AdminOrderSearchOkController implements Execute {
 
 #### 🖥️ code
 <details>
-<summary>UserRestController.java</summary>
+<summary>AdminBoardController.java</summary>
 <div markdown="1">
 
 ```java
+public class AdminBoardController implements Execute {
 
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		BoardVO boardVO = new BoardVO();
+		BoardSearchVO boardSearchVO = new BoardSearchVO();
+		
+		List<BoardVO> myRecipeList = adminDAO.selectMyRecipeAll();
+		
+		req.setAttribute("myRecipeList", myRecipeList);
+		
+		req.getRequestDispatcher("/app/admin/adminboard.jsp").forward(req, resp);
+		
+	}
+
+}
 ```
 
 </div>
 </details>
+
+<details>
+<summary>AdminBoardSearchOKController.java</summary>
+<div markdown="1">
+
+```java
+public class AdminBoardSearchOKController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		
+		System.out.println("들어옴");
+		resp.setContentType("application/json;charset=utf-8");
+		
+		AdminDAO adminDAO = new AdminDAO();
+		BoardVO boardVO = new BoardVO();
+		BoardSearchVO boardSearchVO = new BoardSearchVO();
+		UserDTO userDTO = new UserDTO();
+		
+		
+		Gson gson = new Gson();
+		JsonArray search = new JsonArray();
+		PrintWriter out = resp.getWriter();
+		
+		
+		String keyword = req.getParameter("keyword");
+		String select = req.getParameter("select");
+		String category = req.getParameter("category");
+		
+		boardSearchVO.setKeyword(keyword);
+		boardSearchVO.setSelect(select);
+		boardSearchVO.setCategory(category);
+		
+		if(category.equals("M")) {
+			
+			if(select.equals("1")) {
+			List<BoardVO> myRecipeName = adminDAO.myRecipeName(boardSearchVO);
+			
+			
+			for(BoardVO board : myRecipeName) {
+				String jsonString = gson.toJson(board);
+				search.add(JsonParser.parseString(jsonString));
+			}
+		}else if(select.equals("2")) {
+			List<BoardVO> myRecipeId = adminDAO.myRecipeId(boardSearchVO);
+			
+			for(BoardVO board : myRecipeId) {
+				String jsonString = gson.toJson(board);
+				search.add(JsonParser.parseString(jsonString));
+			}
+			
+		}else {
+			List<BoardVO> myRecipeList = adminDAO.selectMyRecipeAll();
+			
+			for(BoardVO board : myRecipeList) {
+				String jsonString = gson.toJson(board);
+				search.add(JsonParser.parseString(jsonString));
+			}
+		}
+			
+		}else if(category.equals("C")) {
+			
+			if(select.equals("1")) {
+				List<BoardVO> clientName = adminDAO.clientName(boardSearchVO);
+				
+				for(BoardVO board : clientName) {
+					String jsonString = gson.toJson(board);
+					search.add(JsonParser.parseString(jsonString));
+				}
+			}else if(select.equals("2")) {
+				List<BoardVO> clientId = adminDAO.clientId(boardSearchVO);
+				
+				for(BoardVO board : clientId) {
+					String jsonString = gson.toJson(board);
+					search.add(JsonParser.parseString(jsonString));
+				}
+			}else {
+				List<BoardVO> clientList = adminDAO.selectClientAll();
+				
+				for(BoardVO board : clientList) {
+					String jsonString = gson.toJson(board);
+					search.add(JsonParser.parseString(jsonString));
+				}
+			}
+			
+		}
+		
+
+		out.print(search.toString());
+		out.close();
+		
+	}
+	
+
+}
+```
+
+</div>
+</details>
+
+<details>
+<summary>AdminBoardDeleteController.java</summary>
+<div markdown="1">
+
+```java
+public class AdminBoardDeleteController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		MyRecipeDTO myRecipeDTO = new MyRecipeDTO();
+		FileDTO fileDTO = new FileDTO();
+		PmBridgeDTO pmBridgeDTO = new PmBridgeDTO();
+
+		int myRecipeNumber = Integer.valueOf(req.getParameter("myRecipeNumber"));
+		
+		fileDTO.setMyRecipeNumber(myRecipeNumber);
+		pmBridgeDTO.setMyRecipeNumber(myRecipeNumber);
+		myRecipeDTO.setMyRecipeNumber(myRecipeNumber);
+		
+		
+		adminDAO.fileDel(fileDTO);
+		adminDAO.pmBridgeDel(pmBridgeDTO);
+		adminDAO.myRecipeDel(myRecipeDTO);
+		
+		
+	}
+
+}
+```
+
+</div>
+</details>
+
+
+<details>
+<summary>AdminCBoardDeleteController.java</summary>
+<div markdown="1">
+
+```java
+public class AdminCBoardDeleteController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		ClientBoardDTO clientDTO = new ClientBoardDTO();
+		
+		int boardNumber = Integer.valueOf(req.getParameter("boardNumber"));
+		
+		clientDTO.setBoardNumber(boardNumber);
+		
+		adminDAO.clientDel(clientDTO);
+		
+	}
+
+}
+```
+
+</div>
+</details>
+
 
 
 <details>
