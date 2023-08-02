@@ -330,7 +330,7 @@ public class AdminUserDeleteOkController implements Execute {
 <summary>Image</summary>
 <div markdown="1">
 
-
+![image](https://github.com/jung-so-e/sulzip/assets/126244834/83979297-50a6-4659-b989-d65dea556194)
 
 </div>
 </details>
@@ -458,6 +458,59 @@ public class AdminProductDeleteController implements Execute {
 </div>
 </details>
 
+<details>
+<summary>AdminAlcoholUploadOkController.java</summary>
+<div markdown="1">
+
+```java
+public class AdminAlcoholUploadOkController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		ProductDTO productDTO = new ProductDTO();
+		
+		HttpSession session = req.getSession();
+
+		String uploadPath = req.getSession().getServletContext().getRealPath("/") + "assets/img/alcohol/";
+		int fileSize = 1024 * 1024 * 5; // 5mb
+		MultipartRequest multipartReq = new MultipartRequest(req, uploadPath, fileSize, "utf-8",
+				new DefaultFileRenamePolicy());
+		String categoryNum = multipartReq.getParameter("category");
+		
+		productDTO.setProductNameKor(multipartReq.getParameter("productNameKor"));
+		productDTO.setProductNameEng(multipartReq.getParameter("productNameEng"));
+		productDTO.setProductPrice(Integer.valueOf(multipartReq.getParameter("productPrice")) );
+		productDTO.setCategoryNumber(multipartReq.getParameter("category"));
+		
+		Enumeration<String> fileNames = multipartReq.getFileNames();
+
+		while (fileNames.hasMoreElements()) {
+
+			String name = fileNames.nextElement();
+			
+
+			String productFile = multipartReq.getFilesystemName(name);
+			if (productFile == null) {
+				continue;
+				
+			}
+			productDTO.setProductSystemName(productFile);
+		}
+		
+		adminDAO.productUpload(productDTO);
+
+//		업로드 후 작성된 글로 이동
+		resp.sendRedirect("/product/alcohol.prd");
+		
+	}
+}
+
+```
+
+</div>
+</details>
+
 
 <details>
 <summary>AdminDAO.java</summary>
@@ -510,7 +563,111 @@ public int product(int categoryNumber) {
 <div markdown="1">
 
 ```sql
+<!-- 상품 전체 검색 -->
+	<select id="sulkitList" resultType="ProductVO">
+		select sulkit_number "number", sulkit_name_kor "name_kor", sulkit_name_eng "name_eng", sulkit_price "price" from sulkit s
+	</select>
+	
+	<select id="productList" resultType="ProductVO">
+		select product_number "number" , category_number  "category", product_name_kor "name_kor" , product_name_eng "name_eng" , product_price  price
+		from product 
+	</select>
+	
+	<!-- 국문검색 -->
+	<select id="searchProAll"  parameterType="SearchVO" resultType="ProductVO">
+		select product_number "number" , category_number  "category", product_name_kor "name_kor" , product_name_eng "name_eng" , product_price  price
+		from product 
+		where product_name_kor like concat('%', #{keyword}, '%')
+	</select>
+	
+	<select id="searchPro" parameterType="SearchVO" resultType="ProductVO">
+		select product_number "number" , category_number  "category", product_name_kor "name_kor" , product_name_eng "name_eng" , product_price  price
+		from product 
+		where category_number = #{category} and product_name_kor like concat('%', #{keyword}, '%')
+	</select>
+	
+	<select id="searchSul" parameterType="SearchVO" resultType="ProductVO">
+		select sulkit_number "number", sulkit_name_kor "name_kor", sulkit_name_eng "name_eng", sulkit_price "price" from sulkit s
+		where sulkit_name_kor like concat('%', #{keyword}, '%')
+	</select>
+	
+	
+	
+	<!-- 영문검색 -->
+	<select id="searchProAllEng"  parameterType="SearchVO" resultType="ProductVO">
+		select product_number "number" , category_number  "category", product_name_kor "name_kor" , product_name_eng "name_eng" , product_price  price
+		from product 
+		where product_name_eng like concat('%', #{keyword}, '%')
+	</select>
+	
+	<select id="searchProEng" parameterType="SearchVO" resultType="ProductVO">
+		select product_number "number" , category_number  "category", product_name_kor "name_kor" , product_name_eng "name_eng" , product_price  price
+		from product 
+		where category_number = #{category} and product_name_eng like concat('%', #{keyword}, '%')
+	</select>
+	
+	<select id="searchSulEng" parameterType="SearchVO" resultType="ProductVO">
+		select sulkit_number "number", sulkit_name_kor "name_kor", sulkit_name_eng "name_eng", sulkit_price "price" from sulkit s
+		where sulkit_name_eng like concat('%', #{keyword}, '%')
+	</select>
 
+
+	<!-- 카테고리별 상품 개수 조회 -->
+	<select id="sulkit" resultType="_int">
+		select count(sulkit_number) from sulkit
+	</select>
+	
+	<select id="product" parameterType="_int" resultType="_int">
+		select count(product_number) from product p 
+		where category_number = #{categoryNumber}
+	</select>
+
+	<!-- 술키트 업로드 -->
+	<select id="category" parameterType="_int" resultType="ProductDTO">
+		select product_number, product_name_kor, product_system_name
+		from product
+		where category_number = #{categoryNumber}
+	</select>
+	
+	<insert id="insert" parameterType="SulkitDTO">
+		insert into sulkit
+		(sulkit_name_kor, sulkit_name_eng, sulkit_desc, sulkit_recipe, sulkit_price, sulkit_img)
+		values(#{sulkitNameKor}, #{sulkitNameEng}, #{sulkitDesc}, #{sulkitRecipe}, #{sulkitPrice}, #{sulkitImg});
+	</insert>
+	
+	<select id="ingre" parameterType="_int" resultType="SulkitUploadVO">
+		select p2.product_name_kor , p2.product_system_name , p.psBridge_vol 
+		from psbridge p , product p2
+		where p.sulkit_number = #{sulkitNumber} and p.product_number = p2.product_number
+	</select>
+	
+	<select id="getSequence" resultType="_int">
+		select last_insert_id()
+	</select>
+
+        <!-- 상품 등록 -->
+	<insert id="productUpload" parameterType="ProductDTO">
+		insert into product
+		(product_name_kor, product_name_eng, product_price, product_alcohol_degree, category_number, product_system_name)
+		values(#{productNameKor}, #{productNameEng}, #{productPrice}, #{productAlcoholDegree}, #{categoryNumber},
+		#{productSystemName})
+	</insert>
+	
+	<!-- 상품 삭제 -->
+	<delete id="sulkitDelete" parameterType="SulkitDTO">
+		delete from sulkit
+		where sulkit_number= #{sulkitNumber}
+	</delete>
+	
+	<delete id="productDelete" parameterType="ProductDTO">
+		delete from product
+		where product_number= #{productNumber}
+	</delete>
+	
+	<delete id="psBridgeDelete" parameterType="PsBridgeDTO">
+		delete from psbridge
+		where sulkit_number= #{sulkitNumber}
+	</delete>
 
 
 ```
@@ -523,6 +680,8 @@ public int product(int categoryNumber) {
 <summary>Image</summary>
 <div markdown="1">
 
+
+![image](https://github.com/jung-so-e/sulzip/assets/126244834/9d8e1851-7d8e-4bdf-9a4a-030c2ea8b2f8)
 
 
 </div>
@@ -536,36 +695,168 @@ public int product(int categoryNumber) {
 
 #### 🖥️ code
 <details>
-<summary>UserRestController.java</summary>
+<summary>AdminOrderControllerController.java</summary>
 <div markdown="1">
 
 ```java
+public class AdminOrderController implements Execute {
 
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		OrderVO orderVO = new OrderVO();
+		
+		List<OrderVO> orderList = adminDAO.orderSelect();
+		
+		System.out.println(orderList);
+		
+		req.setAttribute("orderList", orderList);
+		
+		req.getRequestDispatcher("/app/admin/adminorder.jsp").forward(req, resp);
+	}
+
+}
+```
+
+</div>
+</details>
+
+<details>
+<summary>AdminOrderSearchOkController.java</summary>
+<div markdown="1">
+
+```java
+public class AdminOrderSearchOkController implements Execute {
+
+	@Override
+	public void execute(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		AdminDAO adminDAO = new AdminDAO();
+		OrderVO orderVO = new OrderVO();
+		OrderSearchVO orderSearchVO = new OrderSearchVO();
+		
+		Gson gson = new Gson();
+		
+		resp.setContentType("application/json; charset=utf-8");
+		PrintWriter out = resp.getWriter();
+		
+		
+		String date = req.getParameter("date");
+		String keyword = req.getParameter("keyword");
+		String select = req.getParameter("select");
+		
+		orderSearchVO.setDate(date);
+		orderSearchVO.setKeyword(keyword);
+		orderSearchVO.setSelect(select);
+		
+		
+			List<OrderVO> orderList = adminDAO.orderDate(orderSearchVO);
+			
+			
+			String result = gson.toJson(orderList);
+			
+			
+		out.print(result.toString());
+		out.close();
+	}
+
+}
 ```
 
 </div>
 </details>
 
 
+
 <details>
-<summary>UserService.java</summary>
+<summary>AdminDAO.java</summary>
 <div markdown="1">
 
 ```java
 
-
+//	============주문관리===============
+	
+	public List<OrderVO> orderSelect(){
+		return sqlsession.selectList("admin.orderSelect");
+	}
+	
+	public List<OrderVO> orderDate(OrderSearchVO orderSearchVO){
+		return sqlsession.selectList("admin.orderDate", orderSearchVO);
+	}
+	
+	public List<OrderVO> searchId(OrderSearchVO orderSearchVO){
+		return sqlsession.selectList("admin.searchId", orderSearchVO);
+	}
+	
+	public List<OrderVO> searchName(OrderSearchVO orderSearchVO){
+		return sqlsession.selectList("admin.searchName", orderSearchVO);
+	}
+	
 ```
 
 </div>
 </details>
 
 <details>
-<summary>UserMapper.xml</summary>
+<summary>AdminMapper.xml</summary>
 <div markdown="1">
 
 ```sql
 
-
+<!-- 주문 조회 -->
+	<select id="orderSelect" resultType="OrderVO">
+		select o.order_date , o.order_number , u.user_name, p.product_name_kor , c.product_total_price, o.order_pay from cart c join `order` o 
+		on c.user_number = o.user_number
+		join `user` u 
+		on o.user_number = u.user_number 
+		join product p 
+		on p.product_number = c.product_number
+	</select>
+	
+	<!-- 날짜별 주문 조회 -->
+	<select id="orderDate" parameterType="OrderSearchVO" resultType="OrderVO">
+		select date_format(o.order_date, '%Y-%m-%d') order_date , o.order_number , u.user_name, p.product_name_kor , c.product_total_price, o.order_pay 
+		from cart c join `order` o 
+		on c.user_number = o.user_number
+		join `user` u 
+		on o.user_number = u.user_number 
+		join product p 
+		on p.product_number = c.product_number
+		<where>
+			<if test='"2".equals(select)'>
+				u.user_id like concat('%', #{keyword}, '%')
+			</if>
+			<if test='"1".equals(select)'>
+				u.user_name like concat('%', #{keyword}, '%')
+			</if>
+			<if test='!"".equals(date)'>
+				and o.order_date = #{date}
+			</if>
+		</where>
+		
+		<!-- where o.order_date = #{date} -->
+	</select>
+	
+	<!-- 회원 아이디로 검색 -->
+	<select id="searchId" parameterType="OrderSearchVO" resultType="OrderVO">
+		select o.order_date , o.order_number , u.user_name, p.product_name_kor , c.product_total_price, o.order_pay from cart c join `order` o 
+		on c.user_number = o.user_number
+		join `user` u 
+		on o.user_number = u.user_number 
+		join product p 
+		on p.product_number = c.product_number
+		where u.user_id  = like concat('%', #{keyword}, '%')
+	</select>
+	
+	<!-- 회원 이름으로 검색 -->
+	<select id="searchName" parameterType="OrderSearchVO" resultType="OrderVO">
+		select o.order_date , o.order_number , u.user_name, p.product_name_kor , c.product_total_price, o.order_pay from cart c join `order` o 
+		on c.user_number = o.user_number
+		join `user` u 
+		on o.user_number = u.user_number 
+		join product p 
+		on p.product_number = c.product_number
+		where u.user_name  = like concat('%', #{keyword}, '%')
+	</select>
 
 ```
 
@@ -577,6 +868,7 @@ public int product(int categoryNumber) {
 <summary>Image</summary>
 <div markdown="1">
 
+![image](https://github.com/jung-so-e/sulzip/assets/126244834/4ba6742a-7185-480c-9535-1c670f80576a)
 
 
 </div>
@@ -632,6 +924,7 @@ public int product(int categoryNumber) {
 <summary>Image</summary>
 <div markdown="1">
 
+![image](https://github.com/jung-so-e/sulzip/assets/126244834/2fbfcf90-5bd6-49b9-859c-f04843a1af13)
 
 
 </div>
