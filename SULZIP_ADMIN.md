@@ -895,11 +895,52 @@ public class AdminOrderSearchOkController implements Execute {
 
 
 <details>
-<summary>UserService.java</summary>
+<summary>AdminDAO.java</summary>
 <div markdown="1">
 
 ```java
+//	============글 삭제===============
+	public void myRecipeDel(MyRecipeDTO myRecipeDTO) {
+		sqlsession.delete("admin.myRecipeDel", myRecipeDTO);
+	}
+	
+	public void fileDel(FileDTO fileDTO) {
+		sqlsession.delete("admin.fileDel", fileDTO);
+	}
+	
+	public void pmBridgeDel(PmBridgeDTO pmBridgeDTO) {
+		sqlsession.delete("admin.pmBridgeDel", pmBridgeDTO);
+	}
+	
+	public void clientDel(ClientBoardDTO clientDTO) {
+		sqlsession.delete("admin.clientDel", clientDTO);
+	}
 
+       //	============게시판관리===============
+	
+	public List<BoardVO> selectMyRecipeAll(){
+		return sqlsession.selectList("admin.selectMyRecipeAll");
+	}
+	
+	public List<BoardVO> selectClientAll(){
+		return sqlsession.selectList("admin.selectClientAll");
+	}
+	
+	public List<BoardVO> myRecipeName(BoardSearchVO boardSearchVO){
+		return sqlsession.selectList("admin.myRecipeName", boardSearchVO);
+	}
+	
+	public List<BoardVO> clientName(BoardSearchVO boardSearchVO){
+		return sqlsession.selectList("admin.clientName", boardSearchVO);
+	}
+	
+	public List<BoardVO> myRecipeId(BoardSearchVO boardSearchVO){
+		return sqlsession.selectList("admin.myRecipeId", boardSearchVO);
+	}
+	
+	public List<BoardVO> clientId(BoardSearchVO boardSearchVO){
+		return sqlsession.selectList("admin.clientId", boardSearchVO);
+	}
 
 ```
 
@@ -907,12 +948,73 @@ public class AdminOrderSearchOkController implements Execute {
 </details>
 
 <details>
-<summary>UserMapper.xml</summary>
+<summary>AdminMapper.xml</summary>
 <div markdown="1">
 
 ```sql
 
+        <!-- 게시판 전체 리스트 -->
+	<select id="selectMyRecipeAll" resultType="BoardVO">
+		select myRecipe_name_kor title, u.user_id id, myRecipe_number number
+		from myrecipe m join `user` u 
+		on m.user_number = u.user_number
+	</select>
+	<select id="selectClientAll" resultType="BoardVO">
+		select board_title title , u.user_id id, board_number number
+		from client_board cb join `user` u 
+		on cb.user_number = u.user_number
+	</select>
+	
+	<!-- 제목으로 검색 -->
+	<select id="myRecipeName" parameterType="BoardSearchVO" resultType="BoardVO">
+		select myRecipe_name_kor title, u.user_id id, myRecipe_number number
+		from myrecipe m join `user` u 
+		on m.user_number = u.user_number
+		where myRecipe_name_kor like concat('%', #{keyword}, '%')
+	</select>
+	
+	<select id="clientName" parameterType="BoardSearchVO" resultType="BoardVO">
+		select board_title title , u.user_id id, board_number number
+		from client_board cb join `user` u 
+		on cb.user_number = u.user_number
+		where board_title like concat('%', #{keyword}, '%')
+	</select>
+	
+	<!-- 아이디로 검색 -->
+	<select id="myRecipeId" parameterType="BoardSearchVO" resultType="BoardVO">
+		select myRecipe_name_kor title, u.user_id id, myRecipe_number number
+		from myrecipe m join `user` u 
+		on m.user_number = u.user_number
+		where u.user_id like concat('%', #{keyword}, '%')
+	</select>
+	
+	<select id="clientId" parameterType="BoardSearchVO" resultType="BoardVO">
+		select board_title title , u.user_id id, board_number number
+		from client_board cb join `user` u 
+		on cb.user_number = u.user_number
+		where u.user_id like concat('%', #{keyword}, '%')
+	</select>
 
+        <!-- 글 삭제 -->
+	<delete id="myRecipeDel" parameterType="MyRecipeDTO">
+		delete from myrecipe
+		where myRecipe_number= #{myRecipeNumber}
+	</delete>
+	
+	<delete id="fileDel" parameterType="FileDTO">
+		delete from file
+		where myRecipe_number = #{myRecipeNumber}
+	</delete>
+
+	<delete id="pmBridgeDel" parameterType="PmBridgeDTO">
+		delete from pmbridge
+		where myRecipe_number = #{myRecipeNumber}
+	</delete>
+	
+	<delete id="clientDel" parameterType="ClientBoardDTO">
+		delete from client_board
+		where board_number= #{boardNumber}
+	</delete>
 
 ```
 
